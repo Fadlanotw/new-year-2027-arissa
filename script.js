@@ -42,8 +42,14 @@ async function startMusic() {
   try {
     await backgroundMusic.play();
     musicStarted = true;
+    document.getElementById("lockMusicLabel").textContent = "Jeda lagu";
+    document.getElementById("lockMusicButton").classList.add("playing");
+    document.getElementById("soundToggle").classList.add("playing");
+    document.getElementById("soundLabel").textContent = "Playing";
+    document.getElementById("soundToggle").setAttribute("aria-label", "Matikan suara");
   } catch (_) {
     musicStarted = false;
+    document.getElementById("lockMusicLabel").textContent = "Sentuh untuk putar lagu";
   }
 }
 
@@ -55,14 +61,14 @@ async function enableAudio() {
     await audioContext.resume();
   }
   soundEnabled = true;
-  document.getElementById("soundToggle").classList.add("playing");
-  document.getElementById("soundLabel").textContent = "Playing";
 }
 
-window.addEventListener("pointerdown", () => {
+window.addEventListener("pointerdown", (event) => {
   if (!soundMutedByUser) {
     enableAudio().catch(() => {});
-    startMusic();
+    if (!event.target.closest || !event.target.closest("#lockMusicButton")) {
+      startMusic();
+    }
   }
 }, { once: true });
 
@@ -608,6 +614,22 @@ function applyLinkMode() {
 
 applyLinkMode();
 window.addEventListener("hashchange", applyLinkMode);
+
+document.getElementById("lockMusicButton").addEventListener("click", async () => {
+  if (backgroundMusic.paused) {
+    soundEnabled = true;
+    soundMutedByUser = false;
+    await startMusic();
+  } else {
+    backgroundMusic.pause();
+    musicStarted = false;
+    document.getElementById("lockMusicLabel").textContent = "Putar lagu";
+    document.getElementById("lockMusicButton").classList.remove("playing");
+    document.getElementById("soundToggle").classList.remove("playing");
+    document.getElementById("soundLabel").textContent = "Sound";
+    document.getElementById("soundToggle").setAttribute("aria-label", "Aktifkan suara");
+  }
+});
 
 const letter = document.getElementById("letter");
 document.getElementById("openLetter").addEventListener("click", () => {

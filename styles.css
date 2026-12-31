@@ -145,8 +145,33 @@ body {
   font: 24px "Cormorant Garamond", serif;
 }
 
-.lock-note {
+.lock-music-button {
+  min-height: 42px;
   margin-top: 20px;
+  padding: 0 20px;
+  border: 1px solid rgba(220, 174, 104, .52);
+  border-radius: 30px;
+  color: var(--cream);
+  background: rgba(220, 174, 104, .08);
+  font: 12px "Manrope", sans-serif;
+  letter-spacing: .08em;
+  cursor: pointer;
+  transition: .25s ease;
+}
+
+.lock-music-button span:first-child {
+  margin-right: 7px;
+  color: var(--gold);
+}
+
+.lock-music-button:hover,
+.lock-music-button.playing {
+  border-color: var(--gold);
+  background: rgba(220, 174, 104, .15);
+}
+
+.lock-note {
+  margin-top: 14px;
   color: var(--pink);
   font: italic 13px "Cormorant Garamond", serif;
 }
