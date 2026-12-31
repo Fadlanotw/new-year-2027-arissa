@@ -29,6 +29,9 @@ let celebrationUntil = 0;
 let celebrationTimer = null;
 const backgroundMusic = document.getElementById("backgroundMusic");
 let musicStarted = false;
+const isMobileDevice = window.matchMedia("(max-width: 700px)").matches || (navigator.hardwareConcurrency || 8) <= 4;
+let lastAnimationFrame = 0;
+let magicFrameRunning = false;
 
 function setMusicVolume(volume) {
   if (!backgroundMusic) return;
@@ -79,7 +82,7 @@ window.addEventListener("keydown", () => {
 enableAudio().catch(() => {});
 
 function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  dpr = Math.min(window.devicePixelRatio || 1, isMobileDevice ? 1.25 : 2);
   width = window.innerWidth;
   height = window.innerHeight;
   canvas.width = width * dpr;
@@ -112,6 +115,10 @@ function launchFirework(x, y, colorIndex, type = "burst") {
 
 function burst(x, y, color, count = 85, type = "burst") {
   const ring = type === "ring";
+  const particleLimit = isMobileDevice ? 480 : 1100;
+  const availableParticles = Math.max(0, particleLimit - particles.length);
+  count = Math.min(count, Math.floor(availableParticles / 1.28));
+  if (!count) return;
   for (let i = 0; i < count; i++) {
     let angle;
     let velocity;
@@ -137,7 +144,7 @@ function burst(x, y, color, count = 85, type = "burst") {
   }
 
   // Add a second inner crown and slow golden sparks for a more luxurious look.
-  for (let i = 0; i < count * .42; i++) {
+  for (let i = 0; i < count * .24; i++) {
     const angle = (Math.PI * 2 * i) / (count * .42);
     const velocity = 1.2 + (i % 5) * .32;
     particles.push({
@@ -155,6 +162,7 @@ function burst(x, y, color, count = 85, type = "burst") {
   }
 
   glowRings.push({ x, y, radius: 8, life: .9 });
+  startMagicAnimation();
 }
 
 function playPop() {
@@ -198,6 +206,7 @@ function playPop() {
 }
 
 function scatterConfetti(count = 140) {
+  if (isMobileDevice) count = Math.min(count, 80);
   for (let i = 0; i < count; i++) {
     confetti.push({
       x: width * (.25 + Math.random() * .5),
@@ -213,9 +222,11 @@ function scatterConfetti(count = 140) {
       color: palette[Math.floor(Math.random() * palette.length)]
     });
   }
+  startMagicAnimation();
 }
 
 function releaseBalloons(count = 10) {
+  if (isMobileDevice) count = Math.min(count, 7);
   for (let i = 0; i < count; i++) {
     balloons.push({
       x: width * (.08 + Math.random() * .84),
@@ -228,13 +239,16 @@ function releaseBalloons(count = 10) {
       life: 1
     });
   }
+  startMagicAnimation();
 }
 
 function addGlow(x, y) {
   glowRings.push({ x, y, radius: 10, life: 1 });
+  startMagicAnimation();
 }
 
 function twinkleStars(count = 28) {
+  if (isMobileDevice) count = Math.min(count, 25);
   for (let i = 0; i < count; i++) {
     stars.push({
       x: Math.random() * width,
@@ -245,6 +259,13 @@ function twinkleStars(count = 28) {
       phase: Math.random() * Math.PI * 2
     });
   }
+  startMagicAnimation();
+}
+
+function startMagicAnimation() {
+  if (magicFrameRunning) return;
+  magicFrameRunning = true;
+  requestAnimationFrame(drawMagic);
 }
 
 function drawMagic(time) {
@@ -326,10 +347,12 @@ function drawMagic(time) {
   }
   magicCtx.globalAlpha = 1;
   magicCtx.shadowBlur = 0;
-  requestAnimationFrame(drawMagic);
+  if (confetti.length || balloons.length || stars.length || glowRings.length) {
+    requestAnimationFrame(drawMagic);
+  } else {
+    magicFrameRunning = false;
+  }
 }
-
-drawMagic(0);
 
 function drawLoveDrone(time) {
   dronePhase += .003;
@@ -337,9 +360,10 @@ function drawLoveDrone(time) {
   const cy = height * (.16 + Math.sin(dronePhase * .7) * .012);
   const scale = Math.min(width / 1000, 1);
   const points = [];
+  const pointCount = isMobileDevice ? 30 : 52;
 
-  for (let i = 0; i <= 52; i++) {
-    const t = (i / 52) * Math.PI * 2;
+  for (let i = 0; i <= pointCount; i++) {
+    const t = (i / pointCount) * Math.PI * 2;
     const hx = 16 * Math.pow(Math.sin(t), 3);
     const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
     points.push({
@@ -380,6 +404,11 @@ function drawLoveDrone(time) {
 }
 
 function animate(time) {
+  if (isMobileDevice && time - lastAnimationFrame < 1000 / 30) {
+    requestAnimationFrame(animate);
+    return;
+  }
+  lastAnimationFrame = time;
   ctx.clearRect(0, 0, width, height);
   drawLoveDrone(time);
 
@@ -388,7 +417,7 @@ function animate(time) {
 
   if (!celebrationLocked) {
     if (celebrationUntil && performance.now() < celebrationUntil) {
-      if (autoTimer > 18 + Math.random() * 28) {
+      if (autoTimer > (isMobileDevice ? 45 : 18) + Math.random() * (isMobileDevice ? 30 : 28)) {
         autoTimer = 0;
         const x = width * (.08 + Math.random() * .84);
         const y = height * (.10 + Math.random() * .46);
@@ -399,7 +428,7 @@ function animate(time) {
     }
 
     autoTimer++;
-    if (autoTimer > 72 + Math.random() * 55) {
+    if (!celebrationUntil && autoTimer > (isMobileDevice ? 115 : 72) + Math.random() * (isMobileDevice ? 65 : 55)) {
       autoTimer = 0;
       const x = width * (.12 + Math.random() * .76);
       const y = height * (.12 + Math.random() * .38);
@@ -426,7 +455,7 @@ function animate(time) {
     ctx.restore();
 
     if (Math.hypot(dx, dy) < r.speed) {
-      burst(r.tx, r.ty, r.color, r.type === "ring" ? 90 : 68, r.type);
+      burst(r.tx, r.ty, r.color, r.type === "ring" ? (isMobileDevice ? 40 : 90) : (isMobileDevice ? 32 : 68), r.type);
       playPop();
       rockets.splice(i, 1);
     }
@@ -471,11 +500,11 @@ function celebrate() {
       celebrationTimer = null;
       const celebrateButton = document.querySelector("#celebrate span");
       if (celebrateButton) celebrateButton.textContent = "Rayakan malam ini";
-        document.getElementById("stopCelebrate").hidden = true;
+      document.getElementById("stopCelebrate").hidden = true;
       return;
     }
 
-    const burstCount = 2 + Math.floor(Math.random() * 3);
+    const burstCount = isMobileDevice ? 1 : 2 + Math.floor(Math.random() * 3);
     for (let i = 0; i < burstCount; i++) {
       setTimeout(() => {
         if (performance.now() >= celebrationUntil) return;
@@ -484,7 +513,7 @@ function celebrate() {
         launchFirework(x, y, Math.floor(Math.random() * palette.length), Math.random() > .68 ? "ring" : "burst");
       }, i * 220);
     }
-  }, 1800);
+  }, isMobileDevice ? 3200 : 1800);
 
   const positions = [
     [.18, .22, 0], [.34, .31, 2], [.68, .25, 1],
@@ -495,7 +524,7 @@ function celebrate() {
   releaseBalloons(18);
   twinkleStars(64);
   addGlow(width * .5, height * .38);
-  positions.forEach((pos, i) => {
+  positions.slice(0, isMobileDevice ? 4 : positions.length).forEach((pos, i) => {
     setTimeout(() => {
       launchFirework(width * pos[0], height * pos[1], pos[2], i === 4 ? "ring" : "burst");
     }, i * 180);
