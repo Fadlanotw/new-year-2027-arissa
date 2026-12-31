@@ -38,20 +38,13 @@ function setMusicVolume(volume) {
 
 async function startMusic() {
   if (!backgroundMusic || !soundEnabled || soundMutedByUser) return;
-  setMusicVolume(.38);
+  setMusicVolume(.32);
   try {
     await backgroundMusic.play();
     musicStarted = true;
   } catch (_) {
     musicStarted = false;
   }
-}
-
-function duckMusic(duration = 1600) {
-  if (!backgroundMusic || backgroundMusic.paused || !soundEnabled) return;
-  if (musicRestoreTimer) clearTimeout(musicRestoreTimer);
-  setMusicVolume(.08);
-  musicRestoreTimer = setTimeout(() => setMusicVolume(.38), duration);
 }
 
 async function enableAudio() {
@@ -64,11 +57,14 @@ async function enableAudio() {
   soundEnabled = true;
   document.getElementById("soundToggle").classList.add("playing");
   document.getElementById("soundLabel").textContent = "Playing";
-  if (!musicStarted) startMusic();
 }
 
 window.addEventListener("pointerdown", () => {
-  if (!soundMutedByUser) enableAudio().catch(() => {});
+  if (!soundMutedByUser) {
+    enableAudio().catch(() => {});
+    const ownerView = window.location.hash.toLowerCase() === "#bukaduluan";
+    if (ownerView || surpriseUnlocked) startMusic();
+  }
 }, { once: true });
 
 window.addEventListener("keydown", () => {
@@ -157,7 +153,6 @@ function burst(x, y, color, count = 85, type = "burst") {
 }
 
 function playPop() {
-  duckMusic(1500);
   if (!soundEnabled || !audioContext) return;
   const now = audioContext.currentTime;
 
@@ -665,6 +660,7 @@ function updateCountdown() {
     lockScreen.classList.remove("visible");
     if (!ownerView) {
       enableAudio().catch(() => {});
+      startMusic();
       scatterConfetti(220);
       releaseBalloons(16);
       twinkleStars(60);
