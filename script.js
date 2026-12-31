@@ -37,7 +37,8 @@ function setMusicVolume(volume) {
 
 async function startMusic() {
   if (!backgroundMusic || !soundEnabled || soundMutedByUser) return;
-  setMusicVolume(.12);
+  const ownerView = window.location.hash.toLowerCase() === "#bukaduluan";
+  setMusicVolume(ownerView || surpriseUnlocked ? .12 : .65);
   try {
     await backgroundMusic.play();
     musicStarted = true;
@@ -61,8 +62,7 @@ async function enableAudio() {
 window.addEventListener("pointerdown", () => {
   if (!soundMutedByUser) {
     enableAudio().catch(() => {});
-    const ownerView = window.location.hash.toLowerCase() === "#bukaduluan";
-    if (ownerView || surpriseUnlocked) startMusic();
+    startMusic();
   }
 }, { once: true });
 
@@ -602,7 +602,7 @@ function applyLinkMode() {
   const ownerView = window.location.hash.toLowerCase() === "#bukaduluan";
   lockScreen.classList.toggle("visible", !ownerView && !surpriseUnlocked);
   if (!ownerView && !surpriseUnlocked && backgroundMusic) {
-    backgroundMusic.pause();
+    setMusicVolume(.65);
   }
 }
 
