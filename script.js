@@ -27,6 +27,32 @@ let dronePhase = 0;
 let soundMutedByUser = false;
 let celebrationUntil = 0;
 let celebrationTimer = null;
+const backgroundMusic = document.getElementById("backgroundMusic");
+let musicStarted = false;
+let musicRestoreTimer = null;
+
+function setMusicVolume(volume) {
+  if (!backgroundMusic) return;
+  backgroundMusic.volume = Math.max(0, Math.min(1, volume));
+}
+
+async function startMusic() {
+  if (!backgroundMusic || !soundEnabled || soundMutedByUser) return;
+  setMusicVolume(.38);
+  try {
+    await backgroundMusic.play();
+    musicStarted = true;
+  } catch (_) {
+    musicStarted = false;
+  }
+}
+
+function duckMusic(duration = 1600) {
+  if (!backgroundMusic || backgroundMusic.paused || !soundEnabled) return;
+  if (musicRestoreTimer) clearTimeout(musicRestoreTimer);
+  setMusicVolume(.08);
+  musicRestoreTimer = setTimeout(() => setMusicVolume(.38), duration);
+}
 
 async function enableAudio() {
   if (!audioContext) {
@@ -38,6 +64,7 @@ async function enableAudio() {
   soundEnabled = true;
   document.getElementById("soundToggle").classList.add("playing");
   document.getElementById("soundLabel").textContent = "Playing";
+  if (!musicStarted) startMusic();
 }
 
 window.addEventListener("pointerdown", () => {
@@ -130,6 +157,7 @@ function burst(x, y, color, count = 85, type = "burst") {
 }
 
 function playPop() {
+  duckMusic(1500);
   if (!soundEnabled || !audioContext) return;
   const now = audioContext.currentTime;
 
@@ -149,7 +177,7 @@ function playPop() {
   noiseFilter.type = "bandpass";
   noiseFilter.frequency.setValueAtTime(900 + Math.random() * 700, now);
   noiseFilter.Q.value = .7;
-  noiseGain.gain.setValueAtTime(.18, now);
+  noiseGain.gain.setValueAtTime(.28, now);
   noiseGain.gain.exponentialRampToValueAtTime(.001, now + .48);
   noise.connect(noiseFilter).connect(noiseGain).connect(audioContext.destination);
   noise.start(now);
@@ -161,7 +189,7 @@ function playPop() {
     osc.type = index === 0 ? "triangle" : "sine";
     osc.frequency.setValueAtTime(110 - index * 22, now + delay);
     osc.frequency.exponentialRampToValueAtTime(38, now + delay + .28);
-    gain.gain.setValueAtTime(.075, now + delay);
+    gain.gain.setValueAtTime(.11, now + delay);
     gain.gain.exponentialRampToValueAtTime(.001, now + delay + .28);
     osc.connect(gain).connect(audioContext.destination);
     osc.start(now + delay);
@@ -595,6 +623,9 @@ document.getElementById("soundToggle").addEventListener("click", async (event) =
   if (soundEnabled) {
     audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
     await audioContext.resume();
+    await startMusic();
+  } else if (backgroundMusic) {
+    backgroundMusic.pause();
   }
   event.currentTarget.classList.toggle("playing", soundEnabled);
   document.getElementById("soundLabel").textContent = soundEnabled ? "Playing" : "Sound";
