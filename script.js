@@ -29,7 +29,6 @@ let celebrationUntil = 0;
 let celebrationTimer = null;
 const backgroundMusic = document.getElementById("backgroundMusic");
 let musicStarted = false;
-let musicRestoreTimer = null;
 
 function setMusicVolume(volume) {
   if (!backgroundMusic) return;
@@ -38,7 +37,7 @@ function setMusicVolume(volume) {
 
 async function startMusic() {
   if (!backgroundMusic || !soundEnabled || soundMutedByUser) return;
-  setMusicVolume(.32);
+  setMusicVolume(.12);
   try {
     await backgroundMusic.play();
     musicStarted = true;
@@ -172,7 +171,7 @@ function playPop() {
   noiseFilter.type = "bandpass";
   noiseFilter.frequency.setValueAtTime(900 + Math.random() * 700, now);
   noiseFilter.Q.value = .7;
-  noiseGain.gain.setValueAtTime(.28, now);
+  noiseGain.gain.setValueAtTime(.42, now);
   noiseGain.gain.exponentialRampToValueAtTime(.001, now + .48);
   noise.connect(noiseFilter).connect(noiseGain).connect(audioContext.destination);
   noise.start(now);
@@ -184,7 +183,7 @@ function playPop() {
     osc.type = index === 0 ? "triangle" : "sine";
     osc.frequency.setValueAtTime(110 - index * 22, now + delay);
     osc.frequency.exponentialRampToValueAtTime(38, now + delay + .28);
-    gain.gain.setValueAtTime(.11, now + delay);
+    gain.gain.setValueAtTime(.16, now + delay);
     gain.gain.exponentialRampToValueAtTime(.001, now + delay + .28);
     osc.connect(gain).connect(audioContext.destination);
     osc.start(now + delay);
@@ -378,23 +377,28 @@ function animate(time) {
   ctx.clearRect(0, 0, width, height);
   drawLoveDrone(time);
 
-  if (celebrationUntil && performance.now() < celebrationUntil) {
-    if (autoTimer > 18 + Math.random() * 28) {
-      autoTimer = 0;
-      const x = width * (.08 + Math.random() * .84);
-      const y = height * (.10 + Math.random() * .46);
-      launchFirework(x, y, Math.floor(Math.random() * palette.length), Math.random() > .72 ? "ring" : "burst");
-    }
-  } else if (celebrationUntil) {
-    celebrationUntil = 0;
-  }
+  const ownerView = window.location.hash.toLowerCase() === "#bukaduluan";
+  const celebrationLocked = !ownerView && !surpriseUnlocked;
 
-  autoTimer++;
-  if (autoTimer > 72 + Math.random() * 55) {
-    autoTimer = 0;
-    const x = width * (.12 + Math.random() * .76);
-    const y = height * (.12 + Math.random() * .38);
-    launchFirework(x, y);
+  if (!celebrationLocked) {
+    if (celebrationUntil && performance.now() < celebrationUntil) {
+      if (autoTimer > 18 + Math.random() * 28) {
+        autoTimer = 0;
+        const x = width * (.08 + Math.random() * .84);
+        const y = height * (.10 + Math.random() * .46);
+        launchFirework(x, y, Math.floor(Math.random() * palette.length), Math.random() > .72 ? "ring" : "burst");
+      }
+    } else if (celebrationUntil) {
+      celebrationUntil = 0;
+    }
+
+    autoTimer++;
+    if (autoTimer > 72 + Math.random() * 55) {
+      autoTimer = 0;
+      const x = width * (.12 + Math.random() * .76);
+      const y = height * (.12 + Math.random() * .38);
+      launchFirework(x, y);
+    }
   }
 
   for (let i = rockets.length - 1; i >= 0; i--) {
@@ -597,6 +601,9 @@ let surpriseUnlocked = false;
 function applyLinkMode() {
   const ownerView = window.location.hash.toLowerCase() === "#bukaduluan";
   lockScreen.classList.toggle("visible", !ownerView && !surpriseUnlocked);
+  if (!ownerView && !surpriseUnlocked && backgroundMusic) {
+    backgroundMusic.pause();
+  }
 }
 
 applyLinkMode();
