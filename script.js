@@ -38,7 +38,7 @@ function setMusicVolume(volume) {
 async function startMusic() {
   if (!backgroundMusic || !soundEnabled || soundMutedByUser) return;
   const ownerView = window.location.hash.toLowerCase() === "#bukaduluan";
-  setMusicVolume(ownerView || surpriseUnlocked ? .12 : .65);
+  setMusicVolume(ownerView || surpriseUnlocked ? .04 : .65);
   try {
     await backgroundMusic.play();
     musicStarted = true;
@@ -177,7 +177,7 @@ function playPop() {
   noiseFilter.type = "bandpass";
   noiseFilter.frequency.setValueAtTime(900 + Math.random() * 700, now);
   noiseFilter.Q.value = .7;
-  noiseGain.gain.setValueAtTime(.42, now);
+  noiseGain.gain.setValueAtTime(.62, now);
   noiseGain.gain.exponentialRampToValueAtTime(.001, now + .48);
   noise.connect(noiseFilter).connect(noiseGain).connect(audioContext.destination);
   noise.start(now);
@@ -189,7 +189,7 @@ function playPop() {
     osc.type = index === 0 ? "triangle" : "sine";
     osc.frequency.setValueAtTime(110 - index * 22, now + delay);
     osc.frequency.exponentialRampToValueAtTime(38, now + delay + .28);
-    gain.gain.setValueAtTime(.16, now + delay);
+    gain.gain.setValueAtTime(.24, now + delay);
     gain.gain.exponentialRampToValueAtTime(.001, now + delay + .28);
     osc.connect(gain).connect(audioContext.destination);
     osc.start(now + delay);
